@@ -1,10 +1,11 @@
 // Restrict cache reads and cleanup to this game, even on a shared Pages origin.
 const base=self.registration.scope
 const prefix='city-lights:'+new URL(base).pathname+':'
-const version=prefix+'61a66868709df8'
+const version=prefix+'76a17b81850b07'
 const files=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
 const assets=new Map(files.map(f=>[new URL(f,base).href,f]))
 assets.set(base,'index.html')
+assets.set(new URL('play.html',base).href,'index.html')
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const store=await caches.open(version)
