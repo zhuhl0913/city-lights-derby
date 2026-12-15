@@ -1,13 +1,12 @@
 // Restrict cache reads and cleanup to this game, even on a shared Pages origin.
 const base=self.registration.scope
 const prefix='city-lights:'+new URL(base).pathname+':'
-const version=prefix+'77a3ea15a569b3'
+const version=prefix+'2734b60e831eb5'
 const files=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
 const assets=new Map(files.map(f=>[new URL(f,base).href,f]))
 assets.set(base,'index.html')
-assets.set(new URL('play.html',base).href,'index.html')
-assets.set(new URL('match.html',base).href,'index.html')
-assets.set(new URL('kickoff.html',base).href,'index.html')
+for(const path of ['play.html','match.html','kickoff.html','touch.html'])
+ assets.set(new URL(path,base).href,'index.html')
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const store=await caches.open(version)
@@ -25,9 +24,16 @@ self.addEventListener('activate',event=>{
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET')return
  const url=new URL(event.request.url)
+ const explicitUpdate=url.searchParams.has('v')
  url.search='';url.hash=''
  const name=assets.get(url.href)
  if(!name)return
- event.respondWith(caches.open(version).then(c=>c.match(new URL(name,base))).then(hit=>hit||fetch(event.request)))
+ const cached=()=>caches.open(version).then(c=>c.match(new URL(name,base)))
+ // A versioned share link opts into a fresh document. Ordinary launches and
+ // offline play still use the installed five-file cache, including old paths.
+ if(explicitUpdate&&name==='index.html'){
+  event.respondWith(fetch(event.request,{cache:'reload'}).then(async response=>
+   response.ok?response:(await cached())||response).catch(()=>cached()))
+ }else event.respondWith(cached().then(hit=>hit||fetch(event.request)))
 })
 
