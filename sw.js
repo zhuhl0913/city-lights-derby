@@ -1,7 +1,7 @@
 // Restrict cache reads and cleanup to this game, even on a shared Pages origin.
 const base=self.registration.scope
 const prefix='city-lights:'+new URL(base).pathname+':'
-const build='e75544a64c0d41'
+const build='959bb52701823d'
 const version=prefix+build
 const files=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
 const assets=new Map(files.map(f=>[new URL(f,base).href,f]))
