@@ -1,7 +1,8 @@
 // Restrict cache reads and cleanup to this game, even on a shared Pages origin.
 const base=self.registration.scope
 const prefix='city-lights:'+new URL(base).pathname+':'
-const version=prefix+'0223a1850e0e0d'
+const build='b84129b32b80b5'
+const version=prefix+build
 const files=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
 const assets=new Map(files.map(f=>[new URL(f,base).href,f]))
 assets.set(base,'index.html')
@@ -10,7 +11,14 @@ for(const path of ['play.html','match.html','kickoff.html','touch.html'])
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const store=await caches.open(version)
-  await store.addAll(files.map(f=>new Request(new URL(f,base),{cache:'reload'})))
+  // A share link may beat the unversioned CDN entry to a new release.
+  // Warm the offline page from this build, under the stable home-screen key.
+  const home=new URL('index.html',base)
+  const page=await fetch(home.href+'?b='+build,{cache:'reload'})
+  if(!page.ok||!(await page.clone().text()).includes('sw.js?b='+build))
+   throw new Error('Inconsistent City Lights offline document')
+  await store.addAll(files.slice(1).map(f=>new Request(new URL(f,base),{cache:'reload'})))
+  await store.put(home,page)
   await self.skipWaiting()
  })())
 })
